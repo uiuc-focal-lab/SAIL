@@ -1,0 +1,64 @@
+def Shape as (Float l, Float u, PolyExp L, PolyExp U){[(curr[l]<=curr),(curr[u]>=curr),(curr[L]<=curr),(curr[U]>=curr)]};
+
+
+func simplify_lower(Neuron n, Float coeff) = (coeff >= 0) ? (coeff * n[l]) : (coeff * n[u]);
+func simplify_upper(Neuron n, Float coeff) = (coeff >= 0) ? (coeff * n[u]) : (coeff * n[l]);
+
+func replace_lower(Neuron n, Float coeff) = (coeff >= 0) ? (coeff * n[L]) : (coeff * n[U]);
+func replace_upper(Neuron n, Float coeff) = (coeff >= 0) ? (coeff * n[U]) : (coeff * n[L]);
+
+func priority(Neuron n) = n[layer];
+func priority2(Neuron n, Float c) = -n[layer];
+func stop_traverse(Neuron n, Float c) = false;
+
+func backsubs_lower(PolyExp e, Neuron n) = (e.traverse(backward, priority2, stop_traverse, replace_lower){e <= n}).map(simplify_lower);
+func backsubs_upper(PolyExp e, Neuron n) = (e.traverse(backward, priority2, stop_traverse, replace_upper){e >= n}).map(simplify_upper);
+
+
+func stop(Neuron n) = false;
+
+func gelu(Float x) =
+    0.5 * x * (1
+        + 0.79788456 * x
+        + 0.03567741 * x * x*x
+        + 0.00097001 * x * x * x * x * x);
+
+func slope_gelu(Float l, Float u) =
+    (gelu(u) - gelu(l)) / (u - l);
+
+func intercept_gelu(Float l, Float u) =
+    gelu(l) - slope_gelu(l, u) * l;
+
+
+
+
+
+transformer deeppoly{
+
+    Affine -> (backsubs_lower(prev.dot(curr[weight]) + curr[bias], curr), backsubs_upper(prev.dot(curr[weight]) + curr[bias], curr), prev.dot(curr[weight]) + curr[bias], prev.dot(curr[weight]) + curr[bias]);
+
+
+    Gelu -> (
+        (prev[u] <= 0) ?
+            ( 0.5 * prev[l], 0,
+              0.5 * prev, 0 )
+
+        : ( (prev[l] >= 0) ?
+            ( 0.5 * prev[l], prev[u],
+              0.5 * prev, prev )
+
+          :
+            ( 0.5 * prev[l],
+              (slope_gelu(prev[l], prev[u]) * prev[u]) + intercept_gelu(prev[l], prev[u]),
+              0.5 * prev,
+              (slope_gelu(prev[l], prev[u]) * prev) + intercept_gelu(prev[l], prev[u]) )
+          )
+    );
+
+
+}
+
+
+
+
+flow(forward, priority, stop, deeppoly);
