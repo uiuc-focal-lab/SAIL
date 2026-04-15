@@ -13,66 +13,19 @@ import typer
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from constraintflow_cifar.core.compiler.compile import compile as _compile
-from constraintflow_cifar.core.verifier.provesound import provesound as _provesound
+from constraintflow_mnist_hardtanh.core.compiler.compile import compile as _compile
+from constraintflow_mnist_hardtanh.core.verifier.provesound import provesound as _provesound
 
 mapping = {
-    "N115": ["cifar10_fcn4x100_elu_standard_eps0.3.onnx", "CIFAR10"],
-    "N116": ["cifar10_fcn6x100_elu_standard_eps0.3.onnx", "CIFAR10"],
-    "N117": ["cifar10_fcn6x500_elu_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N118": ["cifar10_fcn6x500_elu_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N119": ["cifar10_fcn6x500_elu_standard_eps0.3.onnx", "CIFAR10"],
-    "N120": ["cifar10_fcn7x1024_elu_standard_eps0.3.onnx", "CIFAR10"],
-    "N121": ["cifar10_fcn9x200_elu_standard_eps0.3.onnx", "CIFAR10"],
 
-    "N129": ["cifar_relu_4_100.onnx", "CIFAR10"],
-    "N130": ["cifar_relu_6_100.onnx", "CIFAR10"],
-    "N131": ["cifar_relu_9_200.onnx", "CIFAR10"],
-    "N132": ["cifar_relu_7_1024.onnx", "CIFAR10"],
-    "N133": ["convSmallRELU__DiffAI.onnx", "CIFAR10"],
-    "N134": ["convSmallRELU__PGDK.onnx", "CIFAR10"],
-    "N135": ["convSmallRELU__Point.onnx", "CIFAR10"],
-    "N136": ["convMedGRELU__Point.onnx", "CIFAR10"],
-    "N137": ["convMedGRELU__PGDK_w_0.0078.onnx", "CIFAR10"],
-    "N138": ["convMedGRELU__PGDK_w_0.0313.onnx", "CIFAR10"],
-    "N139": ["convBigRELU__DiffAI.onnx", "CIFAR10"],
-    "N140": ["ffnnRELU__Point_6_500.onnx", "CIFAR10"],
-    "N141": ["ffnnRELU__PGDK_w_0.0078_6_500.onnx", "CIFAR10"],
-    "N142": ["ffnnRELU__PGDK_w_0.0313_6_500.onnx", "CIFAR10"],
-    "N143": ["convMedGSIGMOID__PGDK_w_0.0078.onnx", "CIFAR10"],
-    "N144": ["convMedGSIGMOID__PGDK_w_0.0313.onnx", "CIFAR10"],
-    "N145": ["convMedGSIGMOID__Point.onnx", "CIFAR10"],
-    "N146": ["ffnnSIGMOID__PGDK_w_0.0078_6_500.onnx", "CIFAR10"],
-    "N147": ["ffnnSIGMOID__PGDK_w_0.0313_6_500.onnx", "CIFAR10"],
-    "N148": ["ffnnSIGMOID__Point_6_500.onnx", "CIFAR10"],
-    "N177": ["cifar10_convmed_hardswish_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N178": ["cifar10_convmed_hardswish_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N179": ["cifar10_convmed_hardswish_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N180": ["cifar10_convmed_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N181": ["cifar10_convsmall_hardswish_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N182": ["cifar10_convsmall_hardswish_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N183": ["cifar10_convsmall_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N184": ["cifar10_fcn4x100_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N185": ["cifar10_fcn6x100_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N186": ["cifar10_fcn6x500_hardswish_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N187": ["cifar10_fcn6x500_hardswish_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N188": ["cifar10_fcn6x500_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N189": ["cifar10_fcn7x1024_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N190": ["cifar10_fcn9x200_hardswish_standard_eps0.3.onnx", "CIFAR10"],
-    "N191": ["cifar10_convmed_hardsigmoid_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N192": ["cifar10_convmed_hardsigmoid_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N193": ["cifar10_convmed_hardsigmoid_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N194": ["cifar10_convmed_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N195": ["cifar10_convsmall_hardsigmoid_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N196": ["cifar10_convsmall_hardsigmoid_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N197": ["cifar10_convsmall_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N198": ["cifar10_fcn4x100_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N199": ["cifar10_fcn6x100_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N200": ["cifar10_fcn6x500_hardsigmoid_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N201": ["cifar10_fcn6x500_hardsigmoid_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N202": ["cifar10_fcn6x500_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N203": ["cifar10_fcn7x1024_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
-    "N204": ["cifar10_fcn9x200_hardsigmoid_standard_eps0.3.onnx", "CIFAR10"],
+    "N46": ["mnist_fcn3x50_hardtanh_standard_eps0.3.onnx", "MNIST"],
+    "N47": ["mnist_fcn3x100_hardtanh_standard_eps0.3.onnx", "MNIST"],
+
+    "N49": ["mnist_fcn5x100_hardtanh_diffai_eps0.3.onnx", "MNIST"],
+ 
+    "N52": ["mnist_fcn6x500_hardtanh_pgd_eps0.3.onnx", "MNIST"],
+
+    
 }
 
 
@@ -301,10 +254,18 @@ def run_all(file):
     compile_code(program_file=file)
 
     for directory, dataset, eps_list in [
-        # ("nets/mnist", "mnist", eps_mnist),
-        ("nets/cifar", "cifar", eps_cifar),
+        ("nets/mnist", "mnist", eps_mnist),
+        #("nets/cifar", "cifar", eps_cifar),
     ]:
         for fname in os.listdir(directory):
+
+            for N, vals in mapping.items():
+                mapped_fname = vals[0]
+                if mapped_fname in fname:
+                    break
+            else:
+                continue
+
             for eps in eps_list:
                 net_path = os.path.join(directory, fname)
                 if not fname.endswith(".onnx"):
@@ -341,6 +302,8 @@ def run_all(file):
                         print(f"{fname} not found in mapping")
 
                 except Exception as e:
+                    # import traceback
+                    # print(traceback.format_exc())
                     print(f"Skipped {fname} due to error: {e}")
 
     # save to file
@@ -369,43 +332,14 @@ def run_all(file):
     )
     os.makedirs("precision_results", exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    csv_file = os.path.join("precision_results", f"cifar_{file}.csv")
+    csv_file = os.path.join("precision_results", f"mnist_{file}.csv")
     df.to_csv(csv_file, index=False)
 
     print(f"Saved results to {csv_file}")
 
 
 if __name__ == "__main__":
-    # compile_code(program_file = "gpt-5_deeppoly_relu.cf")
-    # compile_code(program_file = "test.cf")
 
-    # compile_code(program_file = "gpt-5_deeppoly_nonlinear.cf")
+    run_all(file = "gpt-5_deeppoly_hardtanh.cf")
 
-    # run_all(file = "gpt-5_deeppoly.cf")
-    # run_all(file = "constraintflow_deepz.cf")
-    # run_all(file = "gpt-5_deepz.cf")
-    # run_all(file="llama4_deeppoly.cf")
-    # run_all(file = "gpt-5_deeppoly_gelu.cf")
 
-    run_all(file = "gpt-5_deeppoly.cf")
-    run_all(file = "gpt-5_deepz.cf")
-
-    """
-    precision, duration = run(
-        # program_file="constraintflow_deeppoly.cf",
-        program_file="gpt-5_deeppoly.cf",
-        # network="nets/mnist/mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx",
-        network="nets/mnist/mnist_fcn3x50_relu6_standard_eps0.3.onnx",
-        network_format="onnx",
-        dataset="mnist",
-        batch_size=100,
-        eps=0.005,
-        train=False,
-        print_intermediate_results=False,
-        no_sparsity=False,
-        output_path="output/",
-        do_compile=True,
-    )
-
-    print(f"Duration: {duration}")
-    """

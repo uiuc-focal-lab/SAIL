@@ -13,17 +13,25 @@ import typer
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from constraintflow_cifar_gelu.core.compiler.compile import compile as _compile
-from constraintflow_cifar_gelu.core.verifier.provesound import provesound as _provesound
+from constraintflow_mnist.core.compiler.compile import compile as _compile
+from constraintflow_mnist.core.verifier.provesound import provesound as _provesound
 
 mapping = {
-    "N122": ["cifar10_fcn4x100_gelu_standard_eps0.3.onnx", "CIFAR10"],
-    "N123": ["cifar10_fcn6x100_gelu_standard_eps0.3.onnx", "CIFAR10"],
-    "N124": ["cifar10_fcn6x500_gelu_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N125": ["cifar10_fcn6x500_gelu_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N126": ["cifar10_fcn6x500_gelu_standard_eps0.3.onnx", "CIFAR10"],
-    "N127": ["cifar10_fcn7x1024_gelu_standard_eps0.3.onnx", "CIFAR10"],
-    "N128": ["cifar10_fcn9x200_gelu_standard_eps0.3.onnx", "CIFAR10"],
+    "N1": ["mnist_relu_3_50.onnx", "MNIST"],
+    "N2": ["mnist_relu_3_100.onnx", "MNIST"],
+    "N9": ["convSmallRELU__Point.onnx", "MNIST"],
+    "N10": ["convSmallRELU__DiffAI.onnx", "MNIST"],
+    "N11": ["convSmallRELU__PGDK.onnx", "MNIST"],
+    "N12": ["convMedGRELU__Point.onnx", "MNIST"],
+
+
+    "N82": ["mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx", "MNIST"],
+    "N83": ["mnist_fcn3x100_hardsigmoid_standard_eps0.3.onnx", "MNIST"],
+
+    "N86": ["mnist_fcn6x100_hardsigmoid_standard_eps0.3.onnx", "MNIST"],
+    "N87": ["mnist_fcn6x200_hardsigmoid_standard_eps0.3.onnx", "MNIST"],
+
+
 }
 
 
@@ -252,10 +260,18 @@ def run_all(file):
     compile_code(program_file=file)
 
     for directory, dataset, eps_list in [
-        # ("nets/mnist", "mnist", eps_mnist),
-        ("nets/cifar", "cifar", eps_cifar),
+        ("nets/mnist", "mnist", eps_mnist),
+        #("nets/cifar", "cifar", eps_cifar),
     ]:
         for fname in os.listdir(directory):
+
+            for N, vals in mapping.items():
+                mapped_fname = vals[0]
+                if mapped_fname in fname:
+                    break
+            else:
+                continue
+
             for eps in eps_list:
                 net_path = os.path.join(directory, fname)
                 if not fname.endswith(".onnx"):
@@ -292,6 +308,8 @@ def run_all(file):
                         print(f"{fname} not found in mapping")
 
                 except Exception as e:
+                    # import traceback
+                    # print(traceback.format_exc())
                     print(f"Skipped {fname} due to error: {e}")
 
     # save to file
@@ -320,42 +338,13 @@ def run_all(file):
     )
     os.makedirs("precision_results", exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    csv_file = os.path.join("precision_results", f"cifar_gelu_{file}.csv")
+    csv_file = os.path.join("precision_results", f"mnist_{file}.csv")
     df.to_csv(csv_file, index=False)
 
     print(f"Saved results to {csv_file}")
 
 
 if __name__ == "__main__":
-    # compile_code(program_file = "gpt-5_deeppoly_relu.cf")
-    # compile_code(program_file = "test.cf")
 
-    # compile_code(program_file = "gpt-5_deeppoly_nonlinear.cf")
-
-    # run_all(file = "gpt-5_deeppoly.cf")
-    # run_all(file = "constraintflow_deepz.cf")
-    # run_all(file = "gpt-5_deepz.cf")
-    # run_all(file="llama4_deeppoly.cf")
-    # run_all(file = "gpt-5_deeppoly_gelu.cf")
-
-    run_all(file = "gpt-5_deeppoly_gelu.cf")
-
-    """
-    precision, duration = run(
-        # program_file="constraintflow_deeppoly.cf",
-        program_file="gpt-5_deeppoly.cf",
-        # network="nets/mnist/mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx",
-        network="nets/mnist/mnist_fcn3x50_relu6_standard_eps0.3.onnx",
-        network_format="onnx",
-        dataset="mnist",
-        batch_size=100,
-        eps=0.005,
-        train=False,
-        print_intermediate_results=False,
-        no_sparsity=False,
-        output_path="output/",
-        do_compile=True,
-    )
-
-    print(f"Duration: {duration}")
-    """
+    run_all(file="gpt-5_deepz.cf")
+ 

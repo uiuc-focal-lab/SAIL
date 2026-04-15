@@ -13,28 +13,21 @@ import typer
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from constraintflow_mnist_relu6.core.compiler.compile import compile as _compile
-from constraintflow_mnist_relu6.core.verifier.provesound import provesound as _provesound
+from constraintflow_cifar.core.compiler.compile import compile as _compile
+from constraintflow_cifar.core.verifier.provesound import provesound as _provesound
 
 mapping = {
-    "N21": ["mnist_convmed_relu6_diffai_eps0.3.onnx", "MNIST"],
-    "N22": ["mnist_convmed_relu6_pgd_eps0.1.onnx", "MNIST"],
-    "N23": ["mnist_convmed_relu6_pgd_eps0.3.onnx", "MNIST"],
-    "N24": ["mnist_convmed_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N25": ["mnist_convsmall_relu6_diffai_eps0.3.onnx", "MNIST"],
-    "N26": ["mnist_convsmall_relu6_pgd_eps0.3.onnx", "MNIST"],
-    "N27": ["mnist_convsmall_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N28": ["mnist_fcn3x50_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N29": ["mnist_fcn3x100_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N30": ["mnist_fcn4x1024_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N31": ["mnist_fcn5x100_relu6_diffai_eps0.3.onnx", "MNIST"],
-    "N32": ["mnist_fcn6x100_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N33": ["mnist_fcn6x200_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N34": ["mnist_fcn6x500_relu6_pgd_eps0.1.onnx", "MNIST"],
-    "N35": ["mnist_fcn6x500_relu6_pgd_eps0.3.onnx", "MNIST"],
-    "N36": ["mnist_fcn6x500_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N37": ["mnist_fcn9x100_relu6_standard_eps0.3.onnx", "MNIST"],
-    "N38": ["mnist_fcn9x200_relu6_standard_eps0.3.onnx", "MNIST"],
+    "N129": ["cifar_relu_4_100.onnx", "CIFAR10"],
+    "N130": ["cifar_relu_6_100.onnx", "CIFAR10"],
+    "N131": ["cifar_relu_9_200.onnx", "CIFAR10"],
+    "N132": ["cifar_relu_7_1024.onnx", "CIFAR10"],
+    "N133": ["convSmallRELU__DiffAI.onnx", "CIFAR10"],
+    "N134": ["convSmallRELU__PGDK.onnx", "CIFAR10"],
+    "N135": ["convSmallRELU__Point.onnx", "CIFAR10"],
+    "N136": ["convMedGRELU__Point.onnx", "CIFAR10"],
+    "N138": ["convMedGRELU__PGDK_w_0.0313.onnx", "CIFAR10"],
+    "N140": ["ffnnRELU__Point_6_500.onnx", "CIFAR10"],
+    "N142": ["ffnnRELU__PGDK_w_0.0313_6_500.onnx", "CIFAR10"],
 }
 
 
@@ -257,16 +250,24 @@ def run(
 
 def run_all(file):
     eps_mnist = [0.005]
-    eps_cifar = [0.8]
+    eps_cifar = [8/255]
     batch_size = 100
 
     compile_code(program_file=file)
 
     for directory, dataset, eps_list in [
-        ("nets/mnist", "mnist", eps_mnist),
-        #("nets/cifar", "cifar", eps_cifar),
+        # ("nets/mnist", "mnist", eps_mnist),
+        ("nets/cifar", "cifar", eps_cifar),
     ]:
         for fname in os.listdir(directory):
+
+            for N, vals in mapping.items():
+                mapped_fname = vals[0]
+                if mapped_fname in fname:
+                    break
+            else:
+                continue
+            
             for eps in eps_list:
                 net_path = os.path.join(directory, fname)
                 if not fname.endswith(".onnx"):
@@ -303,8 +304,6 @@ def run_all(file):
                         print(f"{fname} not found in mapping")
 
                 except Exception as e:
-                    # import traceback
-                    # print(traceback.format_exc())
                     print(f"Skipped {fname} due to error: {e}")
 
     # save to file
@@ -333,43 +332,12 @@ def run_all(file):
     )
     os.makedirs("precision_results", exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    csv_file = os.path.join("precision_results", f"mnist_relu6_{file}.csv")
+    csv_file = os.path.join("precision_results", f"cifar_{file}.csv")
     df.to_csv(csv_file, index=False)
 
     print(f"Saved results to {csv_file}")
 
 
 if __name__ == "__main__":
-    # compile_code(program_file = "gpt-5_deeppoly_relu.cf")
-    # compile_code(program_file = "test.cf")
+    run_all(file = "constraintflow_deeppoly.cf")
 
-    # compile_code(program_file = "gpt-5_deeppoly_nonlinear.cf")
-
-    # run_all(file = "gpt-5_deeppoly.cf")
-    # run_all(file = "constraintflow_deepz.cf")
-    # run_all(file = "gpt-5_deepz.cf")
-    # run_all(file="llama4_deeppoly.cf")
-    # run_all(file = "gpt-5_deeppoly_gelu.cf")
-
-    run_all(file = "gpt-5_deeppoly_relu6.cf")
-    run_all(file="gpt-5_deepz_relu6.cf")
-
-    """
-    precision, duration = run(
-        # program_file="constraintflow_deeppoly.cf",
-        program_file="gpt-5_deeppoly.cf",
-        # network="nets/mnist/mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx",
-        network="nets/mnist/mnist_fcn3x50_relu6_standard_eps0.3.onnx",
-        network_format="onnx",
-        dataset="mnist",
-        batch_size=100,
-        eps=0.005,
-        train=False,
-        print_intermediate_results=False,
-        no_sparsity=False,
-        output_path="output/",
-        do_compile=True,
-    )
-
-    print(f"Duration: {duration}")
-    """

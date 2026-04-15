@@ -13,29 +13,17 @@ import typer
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from constraintflow_mnist_hardtanh.core.compiler.compile import compile as _compile
-from constraintflow_mnist_hardtanh.core.verifier.provesound import provesound as _provesound
+from constraintflow_mnist.core.compiler.compile import compile as _compile
+from constraintflow_mnist.core.verifier.provesound import provesound as _provesound
 
 mapping = {
-    "N39": ["mnist_convmed_hardtanh_diffai_eps0.3.onnx", "MNIST"],
-    "N40": ["mnist_convmed_hardtanh_pgd_eps0.1.onnx", "MNIST"],
-    "N41": ["mnist_convmed_hardtanh_pgd_eps0.3.onnx", "MNIST"],
-    "N42": ["mnist_convmed_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N43": ["mnist_convsmall_hardtanh_diffai_eps0.3.onnx", "MNIST"],
-    "N44": ["mnist_convsmall_hardtanh_pgd_eps0.3.onnx", "MNIST"],
-    "N45": ["mnist_convsmall_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N46": ["mnist_fcn3x50_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N47": ["mnist_fcn3x100_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N48": ["mnist_fcn4x1024_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N49": ["mnist_fcn5x100_hardtanh_diffai_eps0.3.onnx", "MNIST"],
-    "N50": ["mnist_fcn6x100_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N51": ["mnist_fcn6x200_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N52": ["mnist_fcn6x500_hardtanh_pgd_eps0.1.onnx", "MNIST"],
-    "N53": ["mnist_fcn6x500_hardtanh_pgd_eps0.3.onnx", "MNIST"],
-    "N54": ["mnist_fcn6x500_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N55": ["mnist_fcn9x100_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    "N56": ["mnist_fcn9x200_hardtanh_standard_eps0.3.onnx", "MNIST"],
-    
+    "N7": ["mnist_relu_9_200.onnx", "MNIST"],
+    "N8": ["mnist_relu_4_1024.onnx", "MNIST"],
+    "N10": ["convSmallRELU__DiffAI.onnx", "MNIST"],
+    "N11": ["convSmallRELU__PGDK.onnx", "MNIST"],
+    "N12": ["convMedGRELU__Point.onnx", "MNIST"],
+    "N13": ["ffnnRELU__Point_6_500.onnx", "MNIST"],
+    "N14": ["ffnnRELU__PGDK_w_0.3_6_500.onnx", "MNIST"],
 }
 
 
@@ -268,6 +256,12 @@ def run_all(file):
         #("nets/cifar", "cifar", eps_cifar),
     ]:
         for fname in os.listdir(directory):
+            for N, vals in mapping.items():
+                mapped_fname = vals[0]
+                if mapped_fname in fname:
+                    break
+            else:
+                continue
             for eps in eps_list:
                 net_path = os.path.join(directory, fname)
                 if not fname.endswith(".onnx"):
@@ -334,45 +328,13 @@ def run_all(file):
     )
     os.makedirs("precision_results", exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    csv_file = os.path.join("precision_results", f"mnist_hardtanh_{file}.csv")
+    csv_file = os.path.join("precision_results", f"mnist_{file}.csv")
     df.to_csv(csv_file, index=False)
 
     print(f"Saved results to {csv_file}")
 
 
 if __name__ == "__main__":
-    # compile_code(program_file = "gpt-5_deeppoly_relu.cf")
-    # compile_code(program_file = "test.cf")
-
-    # compile_code(program_file = "gpt-5_deeppoly_nonlinear.cf")
-
-    # run_all(file = "gpt-5_deeppoly.cf")
-    # run_all(file = "constraintflow_deepz.cf")
-    # run_all(file = "gpt-5_deepz.cf")
-    # run_all(file="llama4_deeppoly.cf")
-    # run_all(file = "gpt-5_deeppoly_gelu.cf")
-
-    run_all(file = "gpt-5_deeppoly_hardtanh.cf")
-    run_all(file="gpt-5_deepz_hardtanh.cf")
-
     run_all(file = "constraintflow_deeppoly.cf")
 
-    """
-    precision, duration = run(
-        # program_file="constraintflow_deeppoly.cf",
-        program_file="gpt-5_deeppoly.cf",
-        # network="nets/mnist/mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx",
-        network="nets/mnist/mnist_fcn3x50_relu6_standard_eps0.3.onnx",
-        network_format="onnx",
-        dataset="mnist",
-        batch_size=100,
-        eps=0.005,
-        train=False,
-        print_intermediate_results=False,
-        no_sparsity=False,
-        output_path="output/",
-        do_compile=True,
-    )
 
-    print(f"Duration: {duration}")
-    """

@@ -199,21 +199,19 @@ bash src/experiments/run_precision/run_all.sh
 
 **Expected Output:**
 
-Terminal outputs during the process can be ignored. Results will be saved as CSV files under `src/experiments/run_precision/precision_results/`. 
+Terminal outputs during the process can be ignored. In the end the terminal will print 2 tables with the title:
 
-The name of each output file (e.g., `mnist_gpt-5_deeppoly.cf.csv`) encodes the experimental configuration: `{dataset}_{model}_{domain}[_{operator}].cf.csv`, where `dataset` is the benchmark dataset, `model` is either `gpt-5` (SAIL-synthesized transformers) or `constraintflow` (handcrafted baseline transformers used for comparison), `domain` is the abstract domain used for verification, and the optional `operator` suffix indicates a specific activation operator evaluated in isolation.
-
-Each CSV file contains one row per network benchmark with the following columns:
-
-- **`N#`**: Network identifier. Can be ignored.
-- **`fname`**: Filename of the ONNX model used in the experiment, indicating the configration of the network.
-- **`dataset`**: The dataset the network was trained on (e.g., `MNIST`).
-- **`eps`**: The L_inf perturbation radius used for the verification query. 
-- **`batch_size`**: Number of input samples evaluated per batch. Can be ignored.
-- **`precision`**: The precision score. Empty cells indicate this network is skipped.
-- **`duration`**: Cost time. Can be ignored.
-
-The precision results are expected to exactly match the values reported in Tables 2–3 of the paper. 
+```
+=============================DeepPoly===========================================
+Dataset   Network     Training  Activation  Layers  eps     OurWork   Handcrafted 
+----------------------------------------------------------------------------------
+......
+=============================DeepZ===========================================
+Dataset   Network     Training  Activation  Layers  eps     OurWork   Handcrafted 
+----------------------------------------------------------------------------------
+......
+```
+respectively, which are expected to **exactly** match Tables 2 and Table 3 of the paper. 
 
 ## 🧹 Cleanup
 

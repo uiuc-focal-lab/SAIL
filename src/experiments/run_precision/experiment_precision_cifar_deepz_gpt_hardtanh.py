@@ -13,24 +13,15 @@ import typer
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from constraintflow_cifar_relu6.core.compiler.compile import compile as _compile
-from constraintflow_cifar_relu6.core.verifier.provesound import provesound as _provesound
+from constraintflow_cifar_hardtanh.core.compiler.compile import compile as _compile
+from constraintflow_cifar_hardtanh.core.verifier.provesound import provesound as _provesound
 
 mapping = {
-    "N149": ["cifar10_convmed_relu6_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N150": ["cifar10_convmed_relu6_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N151": ["cifar10_convmed_relu6_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N152": ["cifar10_convmed_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N153": ["cifar10_convsmall_relu6_diffai_eps0.0313.onnx", "CIFAR10"],
-    "N154": ["cifar10_convsmall_relu6_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N155": ["cifar10_convsmall_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N156": ["cifar10_fcn4x100_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N157": ["cifar10_fcn6x100_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N158": ["cifar10_fcn6x500_relu6_pgd_eps0.0078.onnx", "CIFAR10"],
-    "N159": ["cifar10_fcn6x500_relu6_pgd_eps0.0313.onnx", "CIFAR10"],
-    "N160": ["cifar10_fcn6x500_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N161": ["cifar10_fcn7x1024_relu6_standard_eps0.3.onnx", "CIFAR10"],
-    "N162": ["cifar10_fcn9x200_relu6_standard_eps0.3.onnx", "CIFAR10"],
+    "N170": ["cifar10_fcn4x100_hardtanh_standard_eps0.3.onnx", "CIFAR10"],
+    "N173": ["cifar10_fcn6x500_hardtanh_pgd_eps0.0078.onnx", "CIFAR10"],
+    "N174": ["cifar10_fcn6x500_hardtanh_standard_eps0.3.onnx", "CIFAR10"],
+    "N175": ["cifar10_fcn7x1024_hardtanh_standard_eps0.3.onnx", "CIFAR10"],
+
 }
 
 
@@ -253,7 +244,7 @@ def run(
 
 def run_all(file):
     eps_mnist = [0.005]
-    eps_cifar = [0.8]
+    eps_cifar = [8/255]
     batch_size = 100
 
     compile_code(program_file=file)
@@ -263,6 +254,14 @@ def run_all(file):
         ("nets/cifar", "cifar", eps_cifar),
     ]:
         for fname in os.listdir(directory):
+
+            for N, vals in mapping.items():
+                mapped_fname = vals[0]
+                if mapped_fname in fname:
+                    break
+            else:
+                continue
+
             for eps in eps_list:
                 net_path = os.path.join(directory, fname)
                 if not fname.endswith(".onnx"):
@@ -327,43 +326,12 @@ def run_all(file):
     )
     os.makedirs("precision_results", exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    csv_file = os.path.join("precision_results", f"cifar_relu6_{file}.csv")
+    csv_file = os.path.join("precision_results", f"cifar_{file}.csv")
     df.to_csv(csv_file, index=False)
 
     print(f"Saved results to {csv_file}")
 
 
 if __name__ == "__main__":
-    # compile_code(program_file = "gpt-5_deeppoly_relu.cf")
-    # compile_code(program_file = "test.cf")
 
-    # compile_code(program_file = "gpt-5_deeppoly_nonlinear.cf")
-
-    # run_all(file = "gpt-5_deeppoly.cf")
-    # run_all(file = "constraintflow_deepz.cf")
-    # run_all(file = "gpt-5_deepz.cf")
-    # run_all(file="llama4_deeppoly.cf")
-    # run_all(file = "gpt-5_deeppoly_gelu.cf")
-
-    run_all(file = "gpt-5_deeppoly_relu6.cf")
-    run_all(file = "gpt-5_deepz_relu6.cf")
-
-    """
-    precision, duration = run(
-        # program_file="constraintflow_deeppoly.cf",
-        program_file="gpt-5_deeppoly.cf",
-        # network="nets/mnist/mnist_fcn3x50_hardsigmoid_standard_eps0.3.onnx",
-        network="nets/mnist/mnist_fcn3x50_relu6_standard_eps0.3.onnx",
-        network_format="onnx",
-        dataset="mnist",
-        batch_size=100,
-        eps=0.005,
-        train=False,
-        print_intermediate_results=False,
-        no_sparsity=False,
-        output_path="output/",
-        do_compile=True,
-    )
-
-    print(f"Duration: {duration}")
-    """
+    run_all(file = "gpt-5_deepz_hardtanh.cf")
